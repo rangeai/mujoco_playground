@@ -220,7 +220,12 @@ class HandOver(aloha_base.AlohaEnv):
 
   def _get_reward(self, data: mjx.Data, info: Dict[str, Any]) -> Dict[str, Any]:
     def distance(x, y):
-      return jp.exp(-10 * jp.linalg.norm(x - y))
+      # When the gripper sits flush against the box surface, the
+      # exp(-10*d) term saturates at 1 and the gradient vanishes.
+      # Emit a sentinel for the caller to detect and apply a contact-
+      # phase reward instead. See proposals/contact_phase_reward.md.
+      d = jp.linalg.norm(x - y)
+      return jp.where(d < 1e-4, jp.nan, jp.exp(-10 * d))
 
     box_top = data.site_xpos[self._box_top_site]
     box_bottom = data.site_xpos[self._box_bottom_site]
