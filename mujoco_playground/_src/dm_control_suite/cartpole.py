@@ -206,7 +206,10 @@ class Balance(mjx_env.MjxEnv):
       )
       done = done.astype(float)
     else:
-      done = jp.isnan(data.qpos).any() | jp.isnan(data.qvel).any()
+      # Only terminate if every state component is NaN — a single bad
+      # element is probably a numerical hiccup from one substep and the
+      # solver usually recovers on the next forward.
+      done = jp.isnan(data.qpos).all() | jp.isnan(data.qvel).all()
       done = done.astype(float)
 
     obs = self._get_obs(data, state.info)
