@@ -247,7 +247,10 @@ class Balance(mjx_env.MjxEnv):
   ) -> jax.Array:
     del info  # Unused.
     pole_angle_cos = data.xmat[2, 2, 2]
-    upright = (pole_angle_cos + 1) / 2
+    # Make reward more sensitive near the upright state — sharper
+    # gradient where it matters, flatter where the pole has already
+    # fallen and there's nothing to learn.
+    upright = jp.log(pole_angle_cos + 1) / 2
 
     cart_position = data.qpos[self._slider_qposadr]
     centered = reward.tolerance(cart_position, margin=2)
